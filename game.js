@@ -5,6 +5,8 @@
   const H = 540;
   const GROUND_Y = 478;
   const MAX_LIVES = 3;
+  const DASH_COOLDOWN = 1.15;
+  const MOUSE_DRAG_THRESHOLD = 12;
   const STORAGE_KEY = "snowdrift_sleigh_best_v1";
 
   const canvas = document.getElementById("game-canvas");
@@ -19,6 +21,9 @@
   const btnPause = document.getElementById("btn-pause");
   const btnRestart = document.getElementById("btn-restart");
   const btnMute = document.getElementById("btn-mute");
+  const btnDash = document.getElementById("btn-dash");
+  const btnDashFill = document.getElementById("btn-dash-fill");
+  const btnDashLabel = document.getElementById("btn-dash-label");
   const btnPlay = document.getElementById("btn-play");
   const btnResume = document.getElementById("btn-resume");
   const btnPauseRestart = document.getElementById("btn-pause-restart");
@@ -228,7 +233,13 @@
     mode: "keyboard", // "keyboard" | "pointer"
     pointerX: W / 2,
     pointerActive: false,
-    pointerDown: false
+    pointerDown: false,
+    activePointerId: null,
+    activePointerType: null,
+    pointerDownClientX: 0,
+    pointerDownClientY: 0,
+    pointerDragged: false,
+    pointerDownCanDash: false
   };
 
   function getMultiplier(streak) {
@@ -272,10 +283,47 @@
     renderHearts();
   }
 
+  let lastDashReady = null;
+  let lastDashPct = -1;
+
+  function syncDashButton() {
+    if (!btnDash) return;
+    const ready = state.sleigh.dashCooldown <= 0;
+    const pct = ready ? 1 : clamp(1 - state.sleigh.dashCooldown / DASH_COOLDOWN, 0, 1);
+    const roundedPct = Math.round(pct * 200) / 200;
+
+    if (roundedPct !== lastDashPct) {
+      lastDashPct = roundedPct;
+      if (btnDashFill) {
+        btnDashFill.style.transform = "scaleX(" + roundedPct + ")";
+      }
+    }
+
+    if (ready !== lastDashReady) {
+      lastDashReady = ready;
+      btnDash.classList.toggle("is-charging", !ready);
+      btnDash.setAttribute("aria-disabled", String(!ready));
+      if (btnDashLabel) {
+        btnDashLabel.textContent = ready ? "Dash" : "Charging";
+      }
+    }
+  }
+
+  function clearPointerPress() {
+    input.pointerDown = false;
+    input.activePointerId = null;
+    input.activePointerType = null;
+    input.pointerDragged = false;
+    input.pointerDownCanDash = false;
+  }
+
   function setOverlays() {
     overlayStart.classList.toggle("hidden", state.mode !== "start");
     overlayPause.classList.toggle("hidden", state.mode !== "paused");
     overlayGameOver.classList.toggle("hidden", state.mode !== "gameover");
+    if (btnDash) {
+      btnDash.classList.toggle("hidden", state.mode !== "playing");
+    }
     btnPause.textContent = state.mode === "paused" ? "Resume" : "Pause";
     btnPause.disabled = state.mode === "start" || state.mode === "gameover";
   }
@@ -312,7 +360,9 @@
     state.popups.length = 0;
 
     input.pointerX = W / 2;
+    clearPointerPress();
     syncHud();
+    syncDashButton();
   }
 
   function startGame() {
@@ -325,6 +375,7 @@
   function togglePause() {
     if (state.mode === "playing") {
       state.mode = "paused";
+      clearPointerPress();
       setOverlays();
     } else if (state.mode === "paused") {
       state.mode = "playing";
@@ -334,6 +385,7 @@
 
   function triggerGameOver() {
     state.mode = "gameover";
+    clearPointerPress();
     const isRecord = state.score > 0 && state.score >= state.best;
     if (state.score > state.best) {
       state.best = state.score;
@@ -378,8 +430,9 @@
 
     sleigh.dashDir = dir;
     sleigh.dashTime = 0.14;
-    sleigh.dashCooldown = 1.15;
+    sleigh.dashCooldown = DASH_COOLDOWN;
     sleigh.facing = dir;
+    syncDashButton();
     Sound.dash();
 
     for (let i = 0; i < 12; i++) {
@@ -573,6 +626,7 @@
     const sleigh = state.sleigh;
     if (sleigh.invuln > 0) sleigh.invuln = Math.max(0, sleigh.invuln - dt);
     if (sleigh.dashCooldown > 0) sleigh.dashCooldown = Math.max(0, sleigh.dashCooldown - dt);
+    syncDashButton();
     if (sleigh.squash > 0) sleigh.squash = Math.max(0, sleigh.squash - dt * 5);
 
     const halfW = sleigh.w / 2;
@@ -941,34 +995,6 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(dir > 0 ? "BREEZE >>" : "<< BREEZE", 68, GROUND_Y + 37.5);
-    ctx.restore();
-  }
-
-  function drawDashMeter() {
-    if (state.mode !== "playing") return;
-    const sleigh = state.sleigh;
-    const ready = sleigh.dashCooldown <= 0;
-    const pct = ready ? 1 : 1 - sleigh.dashCooldown / 1.15;
-
-    ctx.save();
-    const x = W - 150;
-    const y = GROUND_Y + 24;
-    const w = 136;
-    const h = 26;
-
-    ctx.fillStyle = "rgba(12, 31, 56, 0.8)";
-    roundRect(ctx, x, y, w, h, 13);
-    ctx.fill();
-
-    ctx.fillStyle = ready ? "#2eb886" : "#4ea8de";
-    roundRect(ctx, x + 3, y + 3, Math.max(0, (w - 6) * pct), h - 6, 10);
-    ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 12px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(ready ? "DASH READY" : "CHARGING", x + w / 2, y + h / 2 + 0.5);
     ctx.restore();
   }
 
@@ -1349,7 +1375,6 @@
     drawParticles();
     drawPopups();
     drawWindIndicator();
-    drawDashMeter();
 
     if (state.flashAlpha > 0) {
       ctx.fillStyle = "rgba(255, 86, 102, " + state.flashAlpha.toFixed(3) + ")";
@@ -1449,10 +1474,22 @@
 
   // Event wiring: Pointer & Touch on canvas
   canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (input.pointerDown && input.activePointerId !== null && input.activePointerId !== e.pointerId) {
+      return;
+    }
+
     input.mode = "pointer";
     input.pointerActive = true;
     input.pointerDown = true;
+    input.activePointerId = e.pointerId;
+    input.activePointerType = e.pointerType || "mouse";
+    input.pointerDownClientX = e.clientX;
+    input.pointerDownClientY = e.clientY;
+    input.pointerDragged = false;
+    input.pointerDownCanDash = state.mode === "playing" && input.activePointerType === "mouse";
     input.pointerX = pointerToCanvasX(e.clientX);
+
     if (canvas.setPointerCapture) {
       try {
         canvas.setPointerCapture(e.pointerId);
@@ -1460,31 +1497,55 @@
         // Ignore capture failures on synthetic events.
       }
     }
-    if (state.mode === "playing") {
-      triggerDash();
-    }
   });
 
   canvas.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "mouse" || input.pointerDown) {
+    const isActivePointer = input.pointerDown && input.activePointerId === e.pointerId;
+    if (isActivePointer) {
+      input.mode = "pointer";
+      input.pointerActive = true;
+      input.pointerX = pointerToCanvasX(e.clientX);
+      if (!input.pointerDragged) {
+        const dx = e.clientX - input.pointerDownClientX;
+        const dy = e.clientY - input.pointerDownClientY;
+        if (Math.hypot(dx, dy) >= MOUSE_DRAG_THRESHOLD) {
+          input.pointerDragged = true;
+        }
+      }
+      return;
+    }
+
+    if (e.pointerType === "mouse" && !input.pointerDown) {
       input.mode = "pointer";
       input.pointerActive = true;
       input.pointerX = pointerToCanvasX(e.clientX);
     }
   });
 
-  canvas.addEventListener("pointerup", function () {
-    input.pointerDown = false;
+  canvas.addEventListener("pointerup", function (e) {
+    if (!input.pointerDown || input.activePointerId !== e.pointerId) return;
+    const shouldDash =
+      input.pointerDownCanDash &&
+      input.activePointerType === "mouse" &&
+      !input.pointerDragged &&
+      state.mode === "playing";
+    clearPointerPress();
+    if (shouldDash) {
+      triggerDash();
+    }
   });
 
-  canvas.addEventListener("pointercancel", function () {
-    input.pointerDown = false;
+  canvas.addEventListener("pointercancel", function (e) {
+    if (input.activePointerId === null || input.activePointerId === e.pointerId) {
+      clearPointerPress();
+    }
   });
 
   // Auto-pause if tab becomes hidden while playing
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && state.mode === "playing") {
       state.mode = "paused";
+      clearPointerPress();
       setOverlays();
     }
   });
@@ -1492,7 +1553,7 @@
   window.addEventListener("blur", function () {
     input.left = false;
     input.right = false;
-    input.pointerDown = false;
+    clearPointerPress();
   });
 
   // Button handlers (blur after click so Space/Enter stay dedicated to gameplay)
@@ -1528,8 +1589,29 @@
     btnMute.setAttribute("aria-pressed", String(isMuted));
   });
 
+  if (btnDash) {
+    let lastDashPointerTs = 0;
+
+    btnDash.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      lastDashPointerTs = performance.now();
+      triggerDash();
+    });
+
+    btnDash.addEventListener("click", function (e) {
+      e.stopPropagation();
+      btnDash.blur();
+      // Allow keyboard activation (Enter/Space on focused button) without double-triggering after pointerdown
+      if (performance.now() - lastDashPointerTs > 400) {
+        triggerDash();
+      }
+    });
+  }
+
   // Initialize UI & start render loop
   syncHud();
+  syncDashButton();
   setOverlays();
   window.requestAnimationFrame(frame);
 })();
