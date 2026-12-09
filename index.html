@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snowdrift Sleigh — Winter Arcade Mini-Game</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">*</span>
+        <div>
+          <h1 class="brand-title">Snowdrift Sleigh</h1>
+          <p class="brand-sub">Catch gifts, build combos, dodge icicles</p>
+        </div>
+      </div>
+
+      <div class="hud" aria-label="Game status">
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Best</span>
+          <span class="hud-value" id="hud-best">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Combo</span>
+          <span class="hud-value hud-combo" id="hud-combo">x1</span>
+        </div>
+        <div class="hud-stat hud-lives-wrap">
+          <span class="hud-label">Hearts</span>
+          <span class="hud-lives" id="hud-lives" aria-label="3 hearts remaining"></span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button type="button" class="icon-btn" id="btn-pause" title="Pause or resume (P)" aria-label="Pause game">Pause</button>
+        <button type="button" class="icon-btn" id="btn-restart" title="Restart run (R)" aria-label="Restart game">Restart</button>
+        <button type="button" class="icon-btn" id="btn-mute" title="Toggle sound (M)" aria-label="Toggle sound" aria-pressed="false">Sound: On</button>
+      </div>
+    </header>
+
+    <section class="stage-shell" aria-label="Game arena">
+      <div class="stage-frame">
+        <canvas id="game-canvas" width="800" height="540" role="img" aria-label="Snowdrift Sleigh game canvas"></canvas>
+
+        <!-- Start Overlay -->
+        <div class="overlay" id="overlay-start" role="dialog" aria-modal="true" aria-labelledby="start-title">
+          <div class="overlay-card">
+            <p class="eyebrow">Holiday Mini-Game</p>
+            <h2 id="start-title">Snowdrift Sleigh</h2>
+            <p class="overlay-copy">
+              Glide across the snowy meadow, catch falling gifts to rack up streak multipliers, and dodge frosty icicles.
+            </p>
+
+            <ul class="legend" aria-label="Item guide">
+              <li>
+                <span class="swatch swatch-gift" aria-hidden="true"></span>
+                <span><strong>Gift</strong> — +10 pts &amp; builds streak</span>
+              </li>
+              <li>
+                <span class="swatch swatch-star" aria-hidden="true"></span>
+                <span><strong>Star Gift</strong> — +35 pts bonus</span>
+              </li>
+              <li>
+                <span class="swatch swatch-cocoa" aria-hidden="true"></span>
+                <span><strong>Hot Cocoa</strong> — restores +1 heart</span>
+              </li>
+              <li>
+                <span class="swatch swatch-icicle" aria-hidden="true"></span>
+                <span><strong>Icicle</strong> — dodge! Costs 1 heart</span>
+              </li>
+            </ul>
+
+            <div class="overlay-actions">
+              <button type="button" class="primary-btn" id="btn-play">Play Now</button>
+            </div>
+            <p class="overlay-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> to start</p>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="overlay hidden" id="overlay-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div class="overlay-card overlay-card-sm">
+            <p class="eyebrow">Paused</p>
+            <h2 id="pause-title">Catch Your Breath</h2>
+            <p class="overlay-copy">Press <kbd>P</kbd> or click Resume to jump back in.</p>
+            <div class="overlay-actions">
+              <button type="button" class="primary-btn" id="btn-resume">Resume</button>
+              <button type="button" class="secondary-btn" id="btn-pause-restart">Restart</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="overlay hidden" id="overlay-gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+          <div class="overlay-card">
+            <p class="eyebrow" id="gameover-eyebrow">Run Complete</p>
+            <h2 id="gameover-title">Sleigh Snowed In!</h2>
+
+            <div class="summary-grid">
+              <div class="summary-item">
+                <span class="summary-label">Score</span>
+                <span class="summary-val" id="final-score">0</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Best</span>
+                <span class="summary-val" id="final-best">0</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Gifts</span>
+                <span class="summary-val" id="final-gifts">0</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Max Streak</span>
+                <span class="summary-val" id="final-streak">0</span>
+              </div>
+            </div>
+
+            <div class="overlay-actions">
+              <button type="button" class="primary-btn" id="btn-play-again">Play Again</button>
+            </div>
+            <p class="overlay-hint">Press <kbd>R</kbd>, <kbd>Enter</kbd>, or <kbd>Space</kbd> for a quick rematch</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="howto" aria-label="How to play">
+      <div class="howto-item">
+        <strong>Move:</strong> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd>, or move/drag with mouse or touch
+      </div>
+      <div class="howto-item">
+        <strong>Dash:</strong> <kbd>Space</kbd> or <kbd>Shift</kbd> (or click/tap while playing) for a quick burst
+      </div>
+      <div class="howto-item">
+        <strong>Shortcuts:</strong> <kbd>P</kbd> Pause &middot; <kbd>R</kbd> Restart &middot; <kbd>M</kbd> Mute
+      </div>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
