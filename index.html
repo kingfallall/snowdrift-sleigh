@@ -47,6 +47,11 @@
       <div class="stage-frame">
         <canvas id="game-canvas" width="800" height="540" role="img" aria-label="Snowdrift Sleigh game canvas"></canvas>
 
+        <button type="button" class="dash-btn hidden" id="btn-dash" aria-label="Dash">
+          <span class="dash-btn-fill" id="btn-dash-fill" aria-hidden="true"></span>
+          <span class="dash-btn-label" id="btn-dash-label">Dash</span>
+        </button>
+
         <!-- Start Overlay -->
         <div class="overlay" id="overlay-start" role="dialog" aria-modal="true" aria-labelledby="start-title">
           <div class="overlay-card">
@@ -131,10 +136,10 @@
 
     <footer class="howto" aria-label="How to play">
       <div class="howto-item">
-        <strong>Move:</strong> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd>, or move/drag with mouse or touch
+        <strong>Move:</strong> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd>, move mouse, or touch-drag
       </div>
       <div class="howto-item">
-        <strong>Dash:</strong> <kbd>Space</kbd> or <kbd>Shift</kbd> (or click/tap while playing) for a quick burst
+        <strong>Dash:</strong> <kbd>Space</kbd> or <kbd>Shift</kbd>, mouse click, or the <strong>Dash</strong> button on touch
       </div>
       <div class="howto-item">
         <strong>Shortcuts:</strong> <kbd>P</kbd> Pause &middot; <kbd>R</kbd> Restart &middot; <kbd>M</kbd> Mute

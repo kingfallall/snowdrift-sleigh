@@ -20,7 +20,7 @@ Then visit `http://localhost:8000` in your browser.
 - **Goal**: Steer your sleigh across the snowy meadow to catch falling gifts and rack up streak multipliers while dodging frosty icicles.
 - **Controls**:
   - **Keyboard**: `Left` / `Right` arrow keys or `A` / `D` to glide; `Space` or `Shift` to dash.
-  - **Mouse / Touch**: Move your cursor or drag your finger across the canvas to steer; click or tap while playing to dash.
+  - **Mouse / Touch**: Move your cursor or drag your finger across the canvas to steer; click with a mouse or use the on-screen **Dash** button on touch to dash.
   - **Shortcuts**: `P` (or `Esc`) to pause/resume, `R` to restart immediately, `M` to mute/unmute sound effects.
 - **Scoring & Items**:
   - **Wrapped Gift**: `+10` base points and builds your consecutive catch streak (`x2` at 5, `x3` at 10, `x4` at 18, `x5` at 28). Missing a wrapped gift resets your streak.
